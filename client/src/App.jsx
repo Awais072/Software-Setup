@@ -15,13 +15,13 @@ const WHATSAPP_CONTACTS = [
   {
     name: 'Sir Owais',
     role: 'Support / Contact',
-    phone: '923000000001',
+    phone: '923212342781',
     defaultMessage: 'Assalam-o-Alaikum Sir Owais, mujhe website / software ke silsile mein baat karni thi.'
   },
   {
     name: 'Sir Awais',
     role: 'Support / Contact',
-    phone: '923000000002',
+    phone: '923047500107',
     defaultMessage: 'Assalam-o-Alaikum Sir Awais, mujhe website / software ke silsile mein baat karni thi.'
   }
 ];
