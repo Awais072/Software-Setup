@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { 
   Search, Download, Trash2, Edit3, Plus, Shield, CheckCircle, 
-  ExternalLink, HardDrive, Key, X, Monitor, Laptop, FileText, MessageCircle
+  ExternalLink, HardDrive, Key, X, Monitor, Laptop, FileText 
 } from 'lucide-react';
 
 const API_BASE = '/api/software';
@@ -15,16 +15,29 @@ const WHATSAPP_CONTACTS = [
   {
     name: 'Sir Owais',
     role: 'Support / Contact',
-    phone: '923212342781',
+    phone: '923000000001',
     defaultMessage: 'Assalam-o-Alaikum Sir Owais, mujhe website / software ke silsile mein baat karni thi.'
   },
   {
     name: 'Sir Awais',
     role: 'Support / Contact',
-    phone: '923047500107',
+    phone: '923000000002',
     defaultMessage: 'Assalam-o-Alaikum Sir Awais, mujhe website / software ke silsile mein baat karni thi.'
   }
 ];
+
+function WhatsAppIcon({ className = 'w-6 h-6' }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M16.004 2.667C8.64 2.667 2.667 8.64 2.667 16.004c0 2.352.613 4.647 1.778 6.671L2.56 29.333l6.835-1.792a13.26 13.26 0 0 0 6.609 1.792h.006c7.363 0 13.337-5.973 13.337-13.337 0-3.568-1.39-6.922-3.913-9.445a13.255 13.255 0 0 0-9.43-3.884zm7.826 18.926c-.327.921-1.896 1.76-2.646 1.873-.677.101-1.533.144-2.473-.155-.57-.181-1.3-.422-2.238-.826-3.937-1.7-6.508-5.664-6.705-5.927-.197-.263-1.601-2.13-1.601-4.063 0-1.933 1.013-2.883 1.373-3.277.36-.394.787-.493 1.05-.493.263 0 .525.003.755.014.242.012.567-.092.887.676.327.787 1.115 2.719 1.213 2.916.098.197.164.427.033.69-.131.263-.197.427-.394.657-.197.23-.414.514-.591.69-.197.197-.402.411-.173.805.23.394 1.022 1.686 2.195 2.731 1.508 1.345 2.78 1.762 3.174 1.959.394.197.624.164.854-.098.23-.263.985-1.148 1.248-1.542.263-.394.525-.328.887-.197.36.131 2.295 1.083 2.689 1.28.394.197.656.295.755.459.098.164.098.952-.23 1.873z" />
+    </svg>
+  );
+}
 
 export default function App() {
   const [softwares, setSoftwares] = useState([]);
@@ -352,7 +365,10 @@ export default function App() {
         {showWhatsAppMenu && (
           <div className="w-64 bg-slate-900 border border-slate-700/90 rounded-2xl p-3 shadow-2xl space-y-2">
             <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-800">
-              <span className="text-xs font-semibold text-slate-200">Chat on WhatsApp</span>
+              <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                <WhatsAppIcon className="w-4 h-4 text-emerald-400" />
+                Chat on WhatsApp
+              </span>
               <button
                 type="button"
                 onClick={() => setShowWhatsAppMenu(false)}
@@ -370,12 +386,17 @@ export default function App() {
                 onClick={() => openWhatsAppContact(contact)}
                 className="w-full text-left px-3 py-2.5 rounded-xl bg-slate-800/70 hover:bg-emerald-600/20 border border-slate-700/60 hover:border-emerald-500/50 transition flex items-center justify-between group"
               >
-                <div>
-                  <div className="text-xs font-semibold text-slate-100 group-hover:text-emerald-300">
-                    {contact.name}
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                    <WhatsAppIcon className="w-4 h-4" />
                   </div>
-                  <div className="text-[11px] text-slate-400">
-                    {contact.role}
+                  <div>
+                    <div className="text-xs font-semibold text-slate-100 group-hover:text-emerald-300">
+                      {contact.name}
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      {contact.role}
+                    </div>
                   </div>
                 </div>
                 <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-300 shrink-0" />
@@ -393,7 +414,7 @@ export default function App() {
           {showWhatsAppMenu ? (
             <X className="w-6 h-6" />
           ) : (
-            <MessageCircle className="w-6 h-6" />
+            <WhatsAppIcon className="w-7 h-7" />
           )}
         </button>
       </div>
