@@ -48,6 +48,8 @@ export default function App() {
   
   // Admin states
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminPin, setAdminPin] = useState('');
+  const [verifyingPin, setVerifyingPin] = useState(false);
   const [showAdminPinModal, setShowAdminPinModal] = useState(false);
   const [adminPinInput, setAdminPinInput] = useState('');
   const [pinError, setPinError] = useState('');
@@ -77,6 +79,7 @@ export default function App() {
         e.preventDefault();
         if (isAdmin) {
           setIsAdmin(false);
+          setAdminPin('');
         } else {
           setShowAdminPinModal(true);
           setPinError('');
@@ -109,15 +112,20 @@ export default function App() {
     fetchSoftwares();
   }, [selectedCategory, searchQuery]);
 
-  const handlePinSubmit = (e) => {
+  const handlePinSubmit = async (e) => {
     e.preventDefault();
-    if (adminPinInput === 'admin123') {
+    setVerifyingPin(true);
+    setPinError('');
+    try {
+      await axios.post('/api/admin/verify', { pin: adminPinInput });
+      setAdminPin(adminPinInput);
       setIsAdmin(true);
       setShowAdminPinModal(false);
       setAdminPinInput('');
-      setPinError('');
-    } else {
-      setPinError('Invalid PIN code');
+    } catch (err) {
+      setPinError(err.response?.data?.error || 'Invalid PIN code');
+    } finally {
+      setVerifyingPin(false);
     }
   };
 
@@ -144,11 +152,12 @@ export default function App() {
 
   const handleSaveSoftware = async (e) => {
     e.preventDefault();
+    const config = { headers: { 'x-admin-pin': adminPin } };
     try {
       if (editingId) {
-        await axios.put(`${API_BASE}/${editingId}`, formData);
+        await axios.put(`${API_BASE}/${editingId}`, formData, config);
       } else {
-        await axios.post(API_BASE, formData);
+        await axios.post(API_BASE, formData, config);
       }
       setShowAddModal(false);
       setEditingId(null);
@@ -162,10 +171,12 @@ export default function App() {
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this software?')) return;
     try {
-      await axios.delete(`${API_BASE}/${id}`);
+      await axios.delete(`${API_BASE}/${id}`, {
+        headers: { 'x-admin-pin': adminPin }
+      });
       fetchSoftwares();
     } catch (err) {
-      alert(`Error deleting: ${err.message}`);
+      alert(`Error deleting: ${err.response?.data?.error || err.message}`);
     }
   };
 
@@ -438,14 +449,16 @@ export default function App() {
                 value={adminPinInput}
                 onChange={(e) => setAdminPinInput(e.target.value)}
                 autoFocus
+                disabled={verifyingPin}
                 className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
               />
               {pinError && <p className="text-xs text-rose-400">{pinError}</p>}
               <button 
                 type="submit"
-                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 rounded-xl text-xs transition"
+                disabled={verifyingPin}
+                className="w-full bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white font-medium py-2 rounded-xl text-xs transition"
               >
-                Unlock Admin Mode
+                {verifyingPin ? 'Verifying...' : 'Unlock Admin Mode'}
               </button>
             </form>
           </div>
