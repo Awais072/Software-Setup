@@ -2,18 +2,36 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { 
   Search, Download, Trash2, Edit3, Plus, Shield, CheckCircle, 
-  ExternalLink, HardDrive, Key, X, Monitor, Laptop, FileText 
+  ExternalLink, HardDrive, Key, X, Monitor, Laptop, FileText, MessageCircle
 } from 'lucide-react';
 
 const API_BASE = '/api/software';
 
 const CATEGORIES = ['All', 'Development', 'Office', 'Design'];
 
+// Yahan Sir Owais aur Sir Awais ke actual WhatsApp numbers daalein (country code ke saath, bina '+' ya spaces ke)
+// Example: '923001234567'
+const WHATSAPP_CONTACTS = [
+  {
+    name: 'Sir Owais',
+    role: 'Support / Contact',
+    phone: '923212342781',
+    defaultMessage: 'Assalam-o-Alaikum Sir Owais, mujhe website / software ke silsile mein baat karni thi.'
+  },
+  {
+    name: 'Sir Awais',
+    role: 'Support / Contact',
+    phone: '923047500107',
+    defaultMessage: 'Assalam-o-Alaikum Sir Awais, mujhe website / software ke silsile mein baat karni thi.'
+  }
+];
+
 export default function App() {
   const [softwares, setSoftwares] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showWhatsAppMenu, setShowWhatsAppMenu] = useState(false);
   
   // Admin states
   const [isAdmin, setIsAdmin] = useState(false);
@@ -115,10 +133,8 @@ export default function App() {
     e.preventDefault();
     try {
       if (editingId) {
-        // Edit mode (PUT)
         await axios.put(`${API_BASE}/${editingId}`, formData);
       } else {
-        // Add mode (POST)
         await axios.post(API_BASE, formData);
       }
       setShowAddModal(false);
@@ -169,6 +185,15 @@ export default function App() {
     document.body.appendChild(element);
     element.click();
     document.body.removeChild(element);
+  };
+
+  const openWhatsAppContact = (contact) => {
+    const cleanPhone = contact.phone.replace(/\D/g, '');
+    const textParam = contact.defaultMessage
+      ? `?text=${encodeURIComponent(contact.defaultMessage)}`
+      : '';
+    window.open(`https://wa.me/${cleanPhone}${textParam}`, '_blank', 'noopener,noreferrer');
+    setShowWhatsAppMenu(false);
   };
 
   return (
@@ -321,6 +346,57 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* Static Floating WhatsApp Button + Contact Popover */}
+      <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2.5">
+        {showWhatsAppMenu && (
+          <div className="w-64 bg-slate-900 border border-slate-700/90 rounded-2xl p-3 shadow-2xl space-y-2">
+            <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-800">
+              <span className="text-xs font-semibold text-slate-200">Chat on WhatsApp</span>
+              <button
+                type="button"
+                onClick={() => setShowWhatsAppMenu(false)}
+                className="text-slate-400 hover:text-white p-0.5 rounded"
+                aria-label="Close WhatsApp menu"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {WHATSAPP_CONTACTS.map((contact) => (
+              <button
+                key={contact.name}
+                type="button"
+                onClick={() => openWhatsAppContact(contact)}
+                className="w-full text-left px-3 py-2.5 rounded-xl bg-slate-800/70 hover:bg-emerald-600/20 border border-slate-700/60 hover:border-emerald-500/50 transition flex items-center justify-between group"
+              >
+                <div>
+                  <div className="text-xs font-semibold text-slate-100 group-hover:text-emerald-300">
+                    {contact.name}
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    {contact.role}
+                  </div>
+                </div>
+                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-300 shrink-0" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setShowWhatsAppMenu((prev) => !prev)}
+          aria-label="WhatsApp Contacts"
+          className="w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-xl shadow-emerald-600/30 flex items-center justify-center transition active:scale-95"
+        >
+          {showWhatsAppMenu ? (
+            <X className="w-6 h-6" />
+          ) : (
+            <MessageCircle className="w-6 h-6" />
+          )}
+        </button>
+      </div>
 
       {/* Admin PIN Modal */}
       {showAdminPinModal && (
@@ -485,7 +561,6 @@ export default function App() {
             className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Modal Header - Always Visible */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 bg-slate-900 shrink-0">
               <h3 className="font-semibold text-slate-100 text-sm flex items-center gap-2">
                 <FileText className="w-4 h-4 text-blue-400" /> 
@@ -499,15 +574,12 @@ export default function App() {
               </button>
             </div>
 
-            {/* Scrollable Text Body */}
             <div className="p-5 overflow-y-auto flex-1 space-y-3">
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/80 text-xs text-slate-300 leading-relaxed whitespace-pre-line font-mono select-text">
                 {selectedSoftware.instructions}
               </div>
             </div>
 
-            {/* Modal Footer - Always Visible */}
-            {/* Modal Footer - Actions */}
             <div className="p-4 border-t border-slate-800 bg-slate-900/90 flex flex-col sm:flex-row gap-2 shrink-0">
               <button 
                 onClick={() => setSelectedSoftware(null)}
@@ -516,7 +588,6 @@ export default function App() {
                 Close
               </button>
               
-              {/* Download Notes TXT Button */}
               <button 
                 onClick={() => handleDownloadNotes(selectedSoftware)}
                 className="order-2 flex-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-slate-600 text-slate-200 font-medium py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
@@ -524,7 +595,6 @@ export default function App() {
                 <FileText className="w-3.5 h-3.5 text-blue-400" /> Save Notes (.txt)
               </button>
 
-              {/* Download Software Button */}
               <button 
                 onClick={() => handleDownload(selectedSoftware)}
                 className="order-1 sm:order-3 flex-1 bg-blue-600 hover:bg-blue-500 text-white font-medium py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition shadow-lg shadow-blue-600/20"
