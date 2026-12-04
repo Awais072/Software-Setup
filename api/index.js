@@ -18,6 +18,20 @@ const connectDB = async () => {
   }
 };
 
+// Admin PIN Verification Middleware
+const requireAdmin = (req, res, next) => {
+  const pin = req.headers['x-admin-pin'];
+  const validPin = process.env.ADMIN_PIN;
+
+  if (!validPin) {
+    return res.status(500).json({ error: 'ADMIN_PIN is not configured on server' });
+  }
+  if (!pin || pin !== validPin) {
+    return res.status(401).json({ error: 'Unauthorized: Invalid Admin PIN' });
+  }
+  next();
+};
+
 // Software Model Schema
 const softwareSchema = new mongoose.Schema({
   title: { type: String, required: true },
@@ -55,28 +69,32 @@ app.use(async (req, res, next) => {
   next();
 });
 
-// Routes
+// Verify Admin PIN Route
+app.post('/api/admin/verify', (req, res) => {
+  const { pin } = req.body;
+  const validPin = process.env.ADMIN_PIN;
+
+  if (!validPin) {
+    return res.status(500).json({ error: 'ADMIN_PIN not configured on server' });
+  }
+  if (pin && pin === validPin) {
+    return res.json({ success: true });
+  }
+  return res.status(401).json({ error: 'Invalid PIN code' });
+});
+
+// Public Routes
 app.get('/api/software', async (req, res) => {
   try {
     const { category, search } = req.query;
     let query = {};
     if (category && category !== 'All') query.category = category;
-    if (search) query.title = { $regex: search,$options: 'i' };
+    if (search) query.title = { $regex: search, $options: 'i' };
 
     const softwares = await Software.find(query).sort({ createdAt: -1 });
     res.json(softwares);
   } catch (error) {
     res.status(500).json({ error: error.message });
-  }
-});
-
-app.post('/api/software', async (req, res) => {
-  try {
-    const newSoftware = new Software(req.body);
-    const saved = await newSoftware.save();
-    res.status(201).json(saved);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
   }
 });
 
@@ -89,17 +107,18 @@ app.post('/api/software/:id/download', async (req, res) => {
   }
 });
 
-app.delete('/api/software/:id', async (req, res) => {
+// Protected Admin Routes (requireAdmin middleware laga hai)
+app.post('/api/software', requireAdmin, async (req, res) => {
   try {
-    await Software.findByIdAndDelete(req.params.id);
-    res.json({ message: 'Software deleted' });
+    const newSoftware = new Software(req.body);
+    const saved = await newSoftware.save();
+    res.status(201).json(saved);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(400).json({ error: error.message });
   }
 });
 
-// Edit / Update Software Route
-app.put('/api/software/:id', async (req, res) => {
+app.put('/api/software/:id', requireAdmin, async (req, res) => {
   try {
     const updated = await Software.findByIdAndUpdate(
       req.params.id, 
@@ -110,6 +129,15 @@ app.put('/api/software/:id', async (req, res) => {
     res.json(updated);
   } catch (error) {
     res.status(400).json({ error: error.message });
+  }
+});
+
+app.delete('/api/software/:id', requireAdmin, async (req, res) => {
+  try {
+    await Software.findByIdAndDelete(req.params.id);
+    res.json({ message: 'Software deleted' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 
