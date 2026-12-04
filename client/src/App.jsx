@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { 
   Search, Download, Trash2, Edit3, Plus, Shield, 
-  ExternalLink, HardDrive, Key, X, Laptop, FileText, MessageSquarePlus 
+  ExternalLink, HardDrive, Key, X, Laptop, FileText, MessageSquarePlus, QrCode, Copy, Check 
 } from 'lucide-react';
 
 const API_BASE = '/api/software';
@@ -15,13 +15,13 @@ const WHATSAPP_CONTACTS = [
   {
     name: 'Sir Owais',
     role: 'Support / Contact',
-    phone: '923212342781',
+    phone: '923000000001',
     defaultMessage: 'Assalam-o-Alaikum Sir Owais, mujhe website / software ke silsile mein baat karni thi.'
   },
   {
     name: 'Sir Awais',
     role: 'Support / Contact',
-    phone: '923047500107',
+    phone: '923000000002',
     defaultMessage: 'Assalam-o-Alaikum Sir Awais, mujhe website / software ke silsile mein baat karni thi.'
   }
 ];
@@ -45,6 +45,10 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [showWhatsAppMenu, setShowWhatsAppMenu] = useState(false);
+
+  // QR Code Modal State
+  const [qrSoftware, setQrSoftware] = useState(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Request Software Modal State
   const [showRequestModal, setShowRequestModal] = useState(false);
@@ -221,6 +225,22 @@ export default function App() {
     document.body.removeChild(element);
   };
 
+  const handleOpenQrModal = (software) => {
+    setCopiedLink(false);
+    setQrSoftware(software);
+  };
+
+  const handleCopyQrLink = async (url) => {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch (err) {
+      console.error('Copy failed:', err);
+    }
+  };
+
   const openWhatsAppContact = (contact) => {
     const cleanPhone = contact.phone.replace(/\D/g, '');
     const textParam = contact.defaultMessage
@@ -260,6 +280,11 @@ export default function App() {
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
     setShowRequestModal(false);
   };
+
+  const activeQrUrl = qrSoftware ? (qrSoftware.directDownloadUrl || qrSoftware.driveUrl || '') : '';
+  const qrImageSrc = activeQrUrl
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&data=${encodeURIComponent(activeQrUrl)}`
+    : '';
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
@@ -422,18 +447,96 @@ export default function App() {
                   >
                     <Download className="w-3.5 h-3.5" /> Direct Download
                   </button>
-                  <button 
-                    onClick={() => setSelectedSoftware(item)}
-                    className="w-full bg-slate-800/60 hover:bg-slate-800 text-slate-300 py-1.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
-                  >
-                    <FileText className="w-3.5 h-3.5" /> Install Notes
-                  </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button 
+                      onClick={() => setSelectedSoftware(item)}
+                      className="bg-slate-800/60 hover:bg-slate-800 text-slate-300 py-1.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
+                    >
+                      <FileText className="w-3.5 h-3.5" /> Install Notes
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenQrModal(item)}
+                      className="bg-slate-800/60 hover:bg-slate-800 text-slate-300 py-1.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
+                      title="Scan QR code on mobile"
+                    >
+                      <QrCode className="w-3.5 h-3.5 text-emerald-400" /> QR Code
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         )}
       </main>
+
+      {/* QR Code Download Modal */}
+      {qrSoftware && (
+        <div
+          className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => setQrSoftware(null)}
+        >
+          <div
+            className="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold text-slate-100 text-sm flex items-center gap-2">
+                <QrCode className="w-4 h-4 text-emerald-400" /> Mobile Download QR
+              </h3>
+              <button
+                type="button"
+                onClick={() => setQrSoftware(null)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs font-medium text-slate-200 mb-1">{qrSoftware.title}</p>
+            <p className="text-[11px] text-slate-400 mb-4">
+              Mobile camera se scan karke direct download link open karein
+            </p>
+
+            <div className="bg-white p-3.5 rounded-2xl inline-flex items-center justify-center mb-4 shadow-inner">
+              {qrImageSrc ? (
+                <img
+                  src={qrImageSrc}
+                  alt={`QR Code for ${qrSoftware.title}`}
+                  className="w-48 h-48 object-contain"
+                />
+              ) : (
+                <span className="text-xs text-slate-600 px-4 py-16">No link available</span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleCopyQrLink(activeQrUrl)}
+                className="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" /> Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-blue-400" /> Copy Link
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDownload(qrSoftware)}
+                className="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
+              >
+                <Download className="w-3.5 h-3.5" /> Open Link
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Static Floating WhatsApp Button + Contact Popover */}
       <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2.5">
